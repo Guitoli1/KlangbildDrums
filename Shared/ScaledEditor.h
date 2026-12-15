@@ -11,7 +11,7 @@ class ScaledEditor : public juce::AudioProcessorEditor,
                      private juce::ComponentListener
 {
 public:
-    static constexpr double minScale = 0.75, maxScale = 1.5;
+    static constexpr double minScale = 0.5, maxScale = 1.5;
 
     ScaledEditor (juce::AudioProcessor& p, juce::AudioProcessorEditor* innerEditor)
         : AudioProcessorEditor (p), inner (innerEditor)
@@ -23,6 +23,7 @@ public:
         baseW = juce::jmax (1, inner->getWidth());
         baseH = juce::jmax (1, inner->getHeight()) + PresetBar::height;
         scale = juce::jlimit (minScale, maxScale, settings().getDoubleValue (key(), 1.0));
+        scale = juce::jmin (scale, fitToScreen());
         inner->addComponentListener (this);
 
         applyScale();
@@ -72,6 +73,18 @@ private:
             c->setFixedAspectRatio ((double) baseW / (double) baseH);
         setSize (juce::roundToInt (baseW * scale), juce::roundToInt (baseH * scale));
         resized();
+    }
+
+    // Fenster nie größer als der Bildschirm öffnen (Ecke unten rechts muss erreichbar bleiben)
+    double fitToScreen() const
+    {
+        if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        {
+            const auto area = d->userArea;
+            const double f = juce::jmin (area.getWidth() * 0.95 / baseW, (area.getHeight() - 80) * 0.95 / baseH);
+            return juce::jlimit (minScale, maxScale, f);
+        }
+        return maxScale;
     }
 
     juce::String key() const { return "uiScale_" + processor.getName().removeCharacters (" "); }
