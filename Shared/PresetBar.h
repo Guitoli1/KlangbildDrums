@@ -65,7 +65,9 @@ public:
     static juce::String deviceFromPluginName (const juce::String& n)
     {
         auto s = n.trim();
-        return s.startsWithIgnoreCase ("Klangbild") ? s.substring (9).trim() : s;
+        if (s.startsWithIgnoreCase ("Klangbild")) return s.substring (9).trim();
+        if (s.startsWith ("KB ")) return s.substring (3).trim();   // Kurzname im Logic-Slot, z. B. „KB Fuzz“
+        return s;
     }
 
     static juce::File rootFolder()

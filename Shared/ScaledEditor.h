@@ -87,7 +87,7 @@ private:
         return maxScale;
     }
 
-    juce::String key() const { return "uiScale_" + processor.getName().removeCharacters (" "); }
+    juce::String key() const { return "uiScale_Klangbild" + PresetBar::deviceFromPluginName (processor.getName()).removeCharacters (" "); }   // gleicher Schlüssel wie vor der Umbenennung
 
     static juce::PropertiesFile& settings()
     {
