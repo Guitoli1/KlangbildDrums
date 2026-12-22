@@ -44,6 +44,9 @@ public:
     static juce::String onParamID (int index) { return juce::String ("on_") + moduleInfos()[(size_t) index].id; }
 
     juce::AudioProcessorValueTreeState apvts;
+    // Spitzenpegel am Eingang und hinter jedem Modul für die Anzeigen (Oberfläche holt sie mit exchange ab)
+    std::array<std::atomic<float>, numModules> itemPeak {};
+    std::atomic<float> inputPeak { 0 };
     std::atomic<float> vuL { 0 }, vuR { 0 }, meterL { 0 }, meterR { 0 };
 
 private:

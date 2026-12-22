@@ -51,6 +51,9 @@ public:
     juce::AudioProcessorEditor& getInner() noexcept { return *inner; }
     PresetBar& getPresetBar() noexcept { return presets; }
 
+    // gemeinsame Einstellungsdatei aller Klangbild-Oberflächen
+    static juce::PropertiesFile& sharedSettings() { return settings(); }
+
 private:
     // Die innere Oberfläche ändert ihre Grundgröße selbst (z. B. Kurve ein/aus)
     void componentMovedOrResized (juce::Component& c, bool, bool wasResized) override

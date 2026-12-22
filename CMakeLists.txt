@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(KlangbildDrums VERSION 1.1.0)
+project(KlangbildDrums VERSION 1.2.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -49,6 +49,8 @@ juce_add_plugin(KlangbildDrums
 target_sources(KlangbildDrums PRIVATE
     Source/DrumsProcessor.cpp
     Source/DrumsEditor.cpp
+    Source/DrumsRack.cpp
+    Shared/RackView.cpp
     Shared/VintageUI.cpp
     Modules/Band/PluginProcessor.cpp    Modules/Band/PluginEditor.cpp
     Modules/EQ/PluginProcessor.cpp      Modules/EQ/PluginEditor.cpp

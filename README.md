@@ -17,6 +17,12 @@ BAND → EQ → BUS → PLATTE → Ausgang
 
 Ein Klick auf eine Kachel öffnet das Modul, der Schalter darunter schaltet es an/aus.
 
+- **Ansicht RACK / EINZELN:** *RACK* zeigt alle eingeschalteten Module gleichzeitig als flache Streifen in Signal-Reihenfolge –
+  mit den wichtigsten Reglern, Programm-Menü und Pegelanzeige (EIN, AUS, Pegelreduktion). Klick auf den Namen öffnet das Modul groß.
+- **Leuchtleisten in den Kacheln:** grün = Pegel hinter dem Modul, blau = Pegelreduktion.
+
+![Rack-Ansicht](docs/rack.png)
+
 ## Drum-Presets
 
 | Preset | Gedacht für |

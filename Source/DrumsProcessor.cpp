@@ -202,8 +202,16 @@ void DrumsAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     if (dry.getNumSamples() < n)
         dry.setSize (2, n, false, false, true);
 
+    auto notePeak = [&stereo, n] (std::atomic<float>& target)
+    {
+        target.store (juce::jmax (target.load (std::memory_order_relaxed), stereo.getMagnitude (0, n)), std::memory_order_relaxed);
+    };
+    notePeak (inputPeak);
+    int moduleIndex = 0;
     for (auto& m : modules)
     {
+        // Pegel hinter dem Modul merken, sobald es fertig gerechnet ist (auch bei „continue“)
+        const juce::ScopeGuard note { [&, index = moduleIndex++] { if (m.on->load() > 0.5f) notePeak (itemPeak[(size_t) index]); } };
         m.processor->setPlayHead (getPlayHead());
         m.mix.setTargetValue (m.on->load() > 0.5f ? 1.0f : 0.0f);
 

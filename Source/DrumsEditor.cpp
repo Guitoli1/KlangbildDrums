@@ -1,4 +1,5 @@
 #include "DrumsEditor.h"
+#include "ScaledEditor.h"
 
 using namespace vintage;
 
@@ -14,6 +15,7 @@ DrumsAudioProcessorEditor::DrumsAudioProcessorEditor (DrumsAudioProcessor& p)
         t.key.setColour (juce::TextButton::buttonOnColourId, gold);
         t.key.getProperties().set ("noLamp", true);
         t.key.onClick = [this, i] { selectModule (i); };
+        t.key.addAndMakeVisible (t.meter);
         addAndMakeVisible (t.key);
 
         t.power.setButtonText ("x");
@@ -32,6 +34,7 @@ DrumsAudioProcessorEditor::DrumsAudioProcessorEditor (DrumsAudioProcessor& p)
     {
         proc.setCurrentProgram (presetBox.getSelectedId() - 1);
         // geöffnete Moduloberfläche neu aufbauen, damit sie die neuen Werte zeigt
+        if (rackMode) return;     // die Streifen folgen den Parametern von selbst
         const int s = selected; selected = -1; selectModule (s);
     };
     addAndMakeVisible (presetBox);
@@ -44,13 +47,35 @@ DrumsAudioProcessorEditor::DrumsAudioProcessorEditor (DrumsAudioProcessor& p)
     addAndMakeVisible (outSlider);
     outAttachment = std::make_unique<SliderAttachment> (proc.apvts, "out", outSlider);
 
+    for (auto* b : { &rackButton, &singleButton })
+    {
+        b->getProperties().set ("noLamp", true);
+        b->setColour (juce::TextButton::buttonOnColourId, gold);
+        addAndMakeVisible (*b);
+    }
+    rackButton.setButtonText ("RACK");
+    rackButton.setTooltip ("Alle eingeschalteten Module untereinander zeigen");
+    singleButton.setButtonText ("EINZELN");
+    singleButton.setTooltip (juce::String (juce::CharPointer_UTF8 ("Ein Modul gro\xc3\x9f zeigen")));
+    auto choose = [this] (bool on)
+    {
+        setRackMode (on);
+        proc.apvts.state.setProperty ("rack", on, nullptr);
+        kb::ScaledEditor::sharedSettings().setValue ("drumsRack", on);   // Vorgabe für neue Instanzen
+    };
+    rackButton.onClick   = [choose] { choose (true); };
+    singleButton.onClick = [choose] { choose (false); };
+    rackView.onOpen = [this, choose] (int item) { selected = item; choose (false); };
+    addChildComponent (rackView);
+
     addAndMakeVisible (vuLeft);
     addAndMakeVisible (vuRight);
     addAndMakeVisible (moduleHolder);
     addAndMakeVisible (modulePresets);
 
     setSize (1120, 860);
-    selectModule (juce::jlimit (0, DrumsAudioProcessor::numModules - 1, (int) proc.apvts.state.getProperty ("selected", 0)));
+    selected = juce::jlimit (0, DrumsAudioProcessor::numModules - 1, (int) proc.apvts.state.getProperty ("selected", 0));
+    setRackMode ((bool) proc.apvts.state.getProperty ("rack", kb::ScaledEditor::sharedSettings().getBoolValue ("drumsRack", false)));
     startTimerHz (60);
 }
 
@@ -61,9 +86,30 @@ DrumsAudioProcessorEditor::~DrumsAudioProcessorEditor()
     setLookAndFeel (nullptr);
 }
 
+void DrumsAudioProcessorEditor::setRackMode (bool on)
+{
+    rackMode = on;
+    rackButton.setToggleState (on, juce::dontSendNotification);
+    singleButton.setToggleState (! on, juce::dontSendNotification);
+    modulePresets.setVisible (! on);
+    moduleHolder.setVisible (! on);
+    rackView.setVisible (on);
+    if (on)
+    {
+        moduleEditor.reset();
+        for (auto& t : tiles)
+            t.key.setToggleState (false, juce::dontSendNotification);
+        rackView.clearReveal();
+        rackView.sync();
+        repaint();
+    }
+    else
+        selectModule (selected);
+}
+
 void DrumsAudioProcessorEditor::selectModule (int index)
 {
-    if (index == selected && moduleEditor != nullptr)
+    if (index == selected && ! rackMode && moduleEditor != nullptr)
         return;
     selected = index;
     proc.apvts.state.setProperty ("selected", index, nullptr);
@@ -71,6 +117,11 @@ void DrumsAudioProcessorEditor::selectModule (int index)
         tiles[(size_t) i].key.setToggleState (i == index, juce::dontSendNotification);
 
     moduleEditor.reset();
+    if (rackMode)
+    {
+        rackView.reveal (index);
+        return;
+    }
     moduleEditor.reset (proc.getModule (index).createEditorIfNeeded());
     {
         const juce::String t (DrumsAudioProcessor::moduleInfos()[(size_t) index].title);
@@ -103,6 +154,14 @@ void DrumsAudioProcessorEditor::timerCallback()
         presetBox.setSelectedId (proc.getCurrentProgram() + 1, juce::dontSendNotification);
 
     constexpr float dt = 1.0f / 60.0f;
+    levels.update (rackModel, proc.inputPeak, proc.itemPeak.data(), dt);
+    for (int i = 0; i < rackModel.numItems(); ++i)
+        tiles[(size_t) i].meter.set (levels.outDb[(size_t) i], levels.reduction[(size_t) i], rackModel.isOn (i));
+    if (rackMode)
+    {
+        rackView.sync();
+        rackView.update (levels);
+    }
     vuLeft.update (proc.vuL.load(), proc.meterL.exchange (0.0f), dt);
     vuRight.update (proc.vuR.load(), proc.meterR.exchange (0.0f), dt);
 
@@ -127,6 +186,7 @@ void DrumsAudioProcessorEditor::layoutTiles()
         auto& t = tiles[(size_t) pos];
         const int x = tilesX + pos * (tw + gap);
         t.key.setBounds (x, 108, tw, 38);
+        t.meter.setBounds (7, 38 - 11, tw - 14, 9);
         t.power.setBounds (x + (tw - 96) / 2, 148, 96, 32);
     }
 }
@@ -165,8 +225,8 @@ void DrumsAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawText ("DRUMS", juce::Rectangle<float> (logoArea.getX() + sw + 12.0f, 24.0f, 220.0f, 32.0f), juce::Justification::centredLeft);
     g.setColour (logo.withAlpha (0.45f));
     g.setFont (lnf.labelFontRegular (12.0f));
-    g.drawText (juce::CharPointer_UTF8 ("Modul anklicken zum Bearbeiten \xc2\xb7 Schalter darunter: Modul an/aus"),
-                juce::Rectangle<float> (34.0f, 62.0f, 520.0f, 16.0f), juce::Justification::centredLeft);
+    g.drawText (juce::CharPointer_UTF8 (rackMode ? "Name im Streifen anklicken: Modul gro\xc3\x9f \xc3\xb6" "ffnen" : "Modul anklicken zum Bearbeiten \xc2\xb7 Schalter darunter: Modul an/aus"),
+                juce::Rectangle<float> (34.0f, 74.0f, 520.0f, 16.0f), juce::Justification::centredLeft);
 
     // Pfeile im Signalweg
     g.setColour (gold.withAlpha (0.7f));
@@ -192,13 +252,14 @@ void DrumsAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawText ("AUSGANG", ob.withY (ob.getBottom() - 4.0f).withHeight (14.0f).expanded (10.0f, 0.0f), juce::Justification::centred);
 
     // Rahmen um den Modulbereich
-    const auto ma = moduleArea.toFloat().expanded (6.0f);
+    const auto area = contentArea();
+    const auto ma = area.toFloat().expanded (6.0f);
     g.setColour (juce::Colours::black.withAlpha (0.5f));
     g.fillRoundedRectangle (ma.translated (0, 2.0f), 10.0f);
     g.setGradientFill (juce::ColourGradient (gold.brighter (0.2f), 0, ma.getY(), gold.darker (0.7f), 0, ma.getBottom(), false));
     g.drawRoundedRectangle (ma, 10.0f, 2.0f);
     g.setColour (juce::Colour (0xff0f0c0a));
-    g.fillRoundedRectangle (moduleArea.toFloat(), 6.0f);
+    g.fillRoundedRectangle (area.toFloat(), 6.0f);
 }
 
 void DrumsAudioProcessorEditor::resized()
@@ -210,10 +271,14 @@ void DrumsAudioProcessorEditor::resized()
 
     header = { 0, 0, W, 186 };
     presetBox.setBounds (W - 24 - 320 - 86 - 270, 40, 250, 30);
+    rackButton.setBounds (288, 40, 54, 30);
+    singleButton.setBounds (344, 40, 64, 30);
     layoutTiles();
 
     modulePresets.setBounds (16, 190, W - 32, kb::PresetBar::height);
     moduleArea = juce::Rectangle<int> (16, 190 + kb::PresetBar::height + 10, W - 32, getHeight() - 190 - kb::PresetBar::height - 10 - 14);
+    rackArea = { 16, 196, W - 32, getHeight() - 196 - 14 };
+    rackView.setBounds (rackArea);
     renderTolex();
     layoutModuleEditor();
 }
