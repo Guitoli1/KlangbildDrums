@@ -2,8 +2,8 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
-// Klangbild Drums: Drum-Kanalzug aus vier Klangbild-Plugins als Module
-// Band → EQ → Bus → Platte
+// Klangbild Drums: Drum-Kanalzug aus fünf Klangbild-Plugins als Module
+// Band → EQ → Samt → Bus → Platte
 class DrumsAudioProcessor : public juce::AudioProcessor, private juce::Timer
 {
 public:
@@ -36,8 +36,8 @@ public:
 
     //==========================================================================
     struct ModuleInfo { const char* id; const char* title; bool defaultOn; };
-    static const std::array<ModuleInfo, 4>& moduleInfos();
-    static constexpr int numModules = 4;
+    static const std::array<ModuleInfo, 5>& moduleInfos();
+    static constexpr int numModules = 5;
 
     juce::AudioProcessor& getModule (int index) { return *modules[(size_t) index].processor; }
     bool isModuleOn (int index) const { return modules[(size_t) index].on->load() > 0.5f; }

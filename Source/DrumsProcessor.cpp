@@ -4,14 +4,16 @@
 
 #include "../Modules/Band/PluginProcessor.h"
 #include "../Modules/EQ/PluginProcessor.h"
+#include "../Modules/Samt/PluginProcessor.h"
 #include "../Modules/Bus/PluginProcessor.h"
 #include "../Modules/Platte/PluginProcessor.h"
 
-const std::array<DrumsAudioProcessor::ModuleInfo, 4>& DrumsAudioProcessor::moduleInfos()
+const std::array<DrumsAudioProcessor::ModuleInfo, DrumsAudioProcessor::numModules>& DrumsAudioProcessor::moduleInfos()
 {
-    static const std::array<ModuleInfo, 4> m = { {
+    static const std::array<ModuleInfo, 5> m = { {
         { "band",   "BAND",   true  },
         { "eq",     "EQ",     true  },
+        { "samt",   "SAMT",   false },
         { "bus",    "BUS",    true  },
         { "platte", "PLATTE", false },
     } };
@@ -26,12 +28,13 @@ struct ParamSet { int module; const char* id; float value; };
 struct DrumPreset
 {
     const char* name;
-    std::array<bool, 4> on;
+    std::array<bool, 4> on;             // Band, EQ, Bus, Platte
     int band, bus, platte;              // Preset-Nummer im jeweiligen Modul
     std::vector<ParamSet> params;       // danach gesetzte Einzelwerte (EQ wird vorher neutral gestellt)
     float outDb = 0.0f;                 // Ausgang, damit alle Presets etwa gleich laut sind
+    int samt = -1;                      // Preset-Nummer im Modul Samt, -1 = aus
 };
-constexpr int B = 0, E = 1, U = 2, P = 3;
+constexpr int B = 0, E = 1, S = 2, U = 3, P = 4;
 
 const std::vector<DrumPreset>& drumPresets()
 {
@@ -58,6 +61,8 @@ const std::vector<DrumPreset>& drumPresets()
         { "Raummikro – zerquetscht", { true, true, true, false }, 4, 0, 0,
           { { E, "b1_on", 1 }, { E, "b1_freq", 60 }, { E, "b4_gain", -3 },
             { U, "threshold", -35 }, { U, "ratio", 2 }, { U, "attack", 0 }, { U, "release", 0 }, { U, "makeup", 14 }, { U, "mix", 100 } }, 8.5f },
+        { "Overheads – Becken seidig", { false, true, true, false }, 0, 0, 0,
+          { { E, "b1_on", 1 }, { E, "b1_freq", 120 }, { E, "b7_gain", 1.0f }, { U, "threshold", -16 }, { U, "mix", 50 } }, 1.0f, 4 },
     };
     return p;
 }
@@ -87,9 +92,11 @@ void DrumsAudioProcessor::setCurrentProgram (int index)
         return;
     currentProgram = index;
     const auto& d = drumPresets()[(size_t) index];
+    const bool on[numModules] = { d.on[0], d.on[1], d.samt >= 0, d.on[2], d.on[3] };
     for (int i = 0; i < numModules; ++i)
         if (auto* prm = apvts.getParameter (onParamID (i)))
-            prm->setValueNotifyingHost (d.on[(size_t) i] ? 1.0f : 0.0f);
+            prm->setValueNotifyingHost (on[i] ? 1.0f : 0.0f);
+    if (d.samt >= 0) modules[S].processor->setCurrentProgram (d.samt);
 
     modules[B].processor->setCurrentProgram (d.band);
     modules[U].processor->setCurrentProgram (d.bus);
@@ -127,8 +134,9 @@ DrumsAudioProcessor::DrumsAudioProcessor()
 {
     modules[0].processor = std::make_unique<BandAudioProcessor>();
     modules[1].processor = std::make_unique<KlangbildAudioProcessor>();
-    modules[2].processor = std::make_unique<BusAudioProcessor>();
-    modules[3].processor = std::make_unique<PlatteAudioProcessor>();
+    modules[S].processor = std::make_unique<SamtAudioProcessor>();
+    modules[U].processor = std::make_unique<BusAudioProcessor>();
+    modules[P].processor = std::make_unique<PlatteAudioProcessor>();
 
     for (int i = 0; i < numModules; ++i)
     {

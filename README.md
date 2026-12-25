@@ -5,13 +5,14 @@ Drum-Kanalzug im Klangbild-Vintage-Look – AU, VST3 und Standalone für macOS (
 ## Signalweg
 
 ```
-BAND → EQ → BUS → PLATTE → Ausgang
+BAND → EQ → SAMT → BUS → PLATTE → Ausgang
 ```
 
 | Modul | Aufgabe |
 |---|---|
 | **Band** | Bandmaschine – Sättigung, weiche Transienten, „Kleber“ |
 | **EQ** | 8-Band-EQ mit Analyzer – Mulm raus, Kick-Tiefe, Snare-Knack, Becken-Luft |
+| **Samt** | Resonanz-Glätter für schrille Becken und klingelnde Trommeln (ab Werk aus; verzögert um etwa 43 ms, Logic gleicht das aus) |
 | **Bus** | VCA-Buskompressor mit Mix-Regler für Parallel-Kompression |
 | **Platte** | Plattenhall für Snare und Raum |
 
@@ -35,6 +36,7 @@ Ein Klick auf eine Kachel öffnet das Modul, der Schalter darunter schaltet es a
 | Ballade – groß | Lange Platte, offene Höhen |
 | Lo-Fi / Demo | Band-Lo-Fi, Bandpass-Charakter |
 | Snare – Einzelspur | Für die Snare-Spur: ohne Band, Platte an |
+| Overheads – Becken seidig | Für Overheads: Samt glättet die Becken, Bus leicht |
 | Raummikro – zerquetscht | Raummikros hart komprimiert |
 
 Alle Presets sind etwa gleich laut eingepegelt, damit der Vergleich fair bleibt.

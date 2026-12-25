@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(KlangbildDrums VERSION 1.2.0)
+project(KlangbildDrums VERSION 1.3.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -45,15 +45,17 @@ juce_add_plugin(KlangbildDrums
     VST3_CATEGORIES Fx Dynamics
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
-# Band → EQ → Bus → Platte: die Einzel-Plugins als Module (gleicher Quellcode, ohne eigenen Plugin-Einstieg)
+# Band → EQ → Samt → Bus → Platte: die Einzel-Plugins als Module (gleicher Quellcode, ohne eigenen Plugin-Einstieg)
 target_sources(KlangbildDrums PRIVATE
     Source/DrumsProcessor.cpp
     Source/DrumsEditor.cpp
     Source/DrumsRack.cpp
     Shared/RackView.cpp
+    Shared/PanelEditor.cpp
     Shared/VintageUI.cpp
     Modules/Band/PluginProcessor.cpp    Modules/Band/PluginEditor.cpp
     Modules/EQ/PluginProcessor.cpp      Modules/EQ/PluginEditor.cpp
+    Modules/Samt/PluginProcessor.cpp    Modules/Samt/PluginEditor.cpp
     Modules/Bus/PluginProcessor.cpp     Modules/Bus/PluginEditor.cpp
     Modules/Platte/PluginProcessor.cpp  Modules/Platte/PluginEditor.cpp)
 

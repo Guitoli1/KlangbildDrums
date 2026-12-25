@@ -10,7 +10,7 @@ public:
     explicit DrumsRackModel (DrumsAudioProcessor& p) : proc (p) {}
 
     int numItems() const override { return DrumsAudioProcessor::numModules; }
-    std::vector<int> order() const override { return { 0, 1, 2, 3 }; }
+    std::vector<int> order() const override { return { 0, 1, 2, 3, 4 }; }
     bool isOn (int item) const override { return proc.isModuleOn (item); }
     juce::RangedAudioParameter* onParam (int item) override { return proc.apvts.getParameter (DrumsAudioProcessor::onParamID (item)); }
     juce::AudioProcessor& module (int item) override { return proc.getModule (item); }
@@ -23,6 +23,6 @@ public:
     double stateHash (int item) override;
 
 private:
-    static constexpr int eqItem = 1, busItem = 2;
+    static constexpr int eqItem = 1, samtItem = 2, busItem = 3;
     DrumsAudioProcessor& proc;
 };
